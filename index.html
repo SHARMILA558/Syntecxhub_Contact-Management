@@ -1,0 +1,823 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Contact Manager</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=Playfair+Display:wght@700&display=swap" rel="stylesheet">
+<script src="https://unpkg.com/react@18/umd/react.development.js"></script>
+<script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+<script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #F8F7F4;
+    --surface: #FFFFFF;
+    --border: #E8E5DF;
+    --border-strong: #D0CCC4;
+    --text: #1A1916;
+    --text-muted: #7A7874;
+    --text-faint: #B0ADA8;
+    --accent: #2D5BE3;
+    --accent-light: #EEF2FC;
+    --accent-dark: #1A3FA8;
+    --danger: #D63B3B;
+    --danger-light: #FEF0F0;
+    --success: #1A7A4A;
+    --success-light: #EEFAF3;
+    --warning: #C47A1E;
+    --warning-light: #FEF8EC;
+    --shadow: 0 1px 3px rgba(0,0,0,0.06), 0 4px 16px rgba(0,0,0,0.04);
+    --shadow-lg: 0 4px 24px rgba(0,0,0,0.10);
+    --radius: 12px;
+    --radius-sm: 8px;
+    --font: 'DM Sans', sans-serif;
+    --font-display: 'Playfair Display', serif;
+  }
+
+  body { background: var(--bg); font-family: var(--font); color: var(--text); min-height: 100vh; }
+
+  #root { display: flex; height: 100vh; overflow: hidden; }
+
+  /* Sidebar */
+  .sidebar {
+    width: 260px; min-width: 260px; background: var(--surface);
+    border-right: 1px solid var(--border); display: flex; flex-direction: column;
+    overflow: hidden;
+  }
+  .sidebar-header { padding: 24px 20px 16px; border-bottom: 1px solid var(--border); }
+  .sidebar-logo { font-family: var(--font-display); font-size: 20px; color: var(--text); letter-spacing: -0.3px; }
+  .sidebar-logo span { color: var(--accent); }
+  .sidebar-subtitle { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
+  .sidebar-nav { padding: 12px 12px; flex: 1; overflow-y: auto; }
+  .nav-section { margin-bottom: 20px; }
+  .nav-label { font-size: 10px; font-weight: 600; letter-spacing: 1.2px; text-transform: uppercase; color: var(--text-faint); padding: 0 8px; margin-bottom: 6px; }
+  .nav-item {
+    display: flex; align-items: center; gap: 10px; padding: 8px 12px;
+    border-radius: var(--radius-sm); cursor: pointer; font-size: 14px; color: var(--text-muted);
+    transition: all 0.15s; margin-bottom: 2px; border: none; background: none; width: 100%; text-align: left;
+  }
+  .nav-item:hover { background: var(--bg); color: var(--text); }
+  .nav-item.active { background: var(--accent-light); color: var(--accent); font-weight: 500; }
+  .nav-item .count {
+    margin-left: auto; font-size: 11px; background: var(--border); color: var(--text-muted);
+    padding: 1px 7px; border-radius: 20px;
+  }
+  .nav-item.active .count { background: var(--accent); color: white; }
+  .nav-icon { width: 18px; height: 18px; flex-shrink: 0; }
+  .sidebar-footer { padding: 16px 20px; border-top: 1px solid var(--border); }
+  .stats-row { display: flex; gap: 12px; }
+  .stat-box { flex: 1; background: var(--bg); border-radius: var(--radius-sm); padding: 10px 12px; }
+  .stat-num { font-size: 20px; font-weight: 600; color: var(--text); }
+  .stat-lbl { font-size: 11px; color: var(--text-muted); margin-top: 1px; }
+
+  /* Main */
+  .main { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+
+  /* Topbar */
+  .topbar {
+    background: var(--surface); border-bottom: 1px solid var(--border);
+    padding: 16px 24px; display: flex; align-items: center; gap: 12px;
+  }
+  .search-wrap { flex: 1; position: relative; }
+  .search-wrap input {
+    width: 100%; padding: 9px 14px 9px 38px; border: 1px solid var(--border);
+    border-radius: var(--radius-sm); font-size: 14px; background: var(--bg);
+    font-family: var(--font); color: var(--text); transition: all 0.15s; outline: none;
+  }
+  .search-wrap input:focus { border-color: var(--accent); background: var(--surface); box-shadow: 0 0 0 3px rgba(45,91,227,0.10); }
+  .search-icon { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--text-faint); }
+  .btn {
+    display: inline-flex; align-items: center; gap: 6px; padding: 9px 16px;
+    border-radius: var(--radius-sm); font-size: 14px; font-weight: 500; cursor: pointer;
+    border: none; font-family: var(--font); transition: all 0.15s; white-space: nowrap;
+  }
+  .btn-primary { background: var(--accent); color: white; }
+  .btn-primary:hover { background: var(--accent-dark); }
+  .btn-secondary { background: var(--bg); color: var(--text); border: 1px solid var(--border); }
+  .btn-secondary:hover { background: var(--border); }
+  .btn-danger { background: var(--danger-light); color: var(--danger); }
+  .btn-danger:hover { background: var(--danger); color: white; }
+  .btn-ghost { background: none; color: var(--text-muted); border: 1px solid transparent; }
+  .btn-ghost:hover { background: var(--bg); color: var(--text); }
+  .btn-icon { padding: 8px; border-radius: var(--radius-sm); }
+
+  /* Content */
+  .content { flex: 1; overflow-y: auto; padding: 24px; }
+
+  /* View toggle */
+  .view-toggle { display: flex; gap: 4px; background: var(--bg); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 3px; }
+  .view-btn { padding: 5px 8px; border-radius: 6px; cursor: pointer; border: none; background: none; color: var(--text-muted); transition: all 0.15s; }
+  .view-btn.active { background: var(--surface); color: var(--text); box-shadow: 0 1px 3px rgba(0,0,0,0.08); }
+
+  /* Contacts Grid */
+  .contacts-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 16px; }
+  .contact-card {
+    background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+    padding: 20px; cursor: pointer; transition: all 0.18s; position: relative;
+  }
+  .contact-card:hover { border-color: var(--accent); box-shadow: var(--shadow); transform: translateY(-1px); }
+  .contact-card.selected { border-color: var(--accent); background: var(--accent-light); }
+  .card-select { position: absolute; top: 14px; left: 14px; }
+  .card-top { display: flex; align-items: flex-start; gap: 12px; margin-bottom: 12px; }
+  .avatar {
+    width: 44px; height: 44px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
+    font-weight: 600; font-size: 15px; flex-shrink: 0;
+  }
+  .card-info { flex: 1; min-width: 0; }
+  .card-name { font-weight: 600; font-size: 15px; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .card-role { font-size: 12px; color: var(--text-muted); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .card-fav { background: none; border: none; cursor: pointer; color: var(--text-faint); padding: 2px; transition: all 0.15s; }
+  .card-fav.active { color: #F59E0B; }
+  .card-fav:hover { color: #F59E0B; }
+  .card-details { border-top: 1px solid var(--border); padding-top: 12px; display: flex; flex-direction: column; gap: 6px; }
+  .card-detail { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--text-muted); }
+  .card-detail svg { flex-shrink: 0; }
+  .card-actions { display: flex; gap: 6px; margin-top: 12px; }
+  .category-badge {
+    display: inline-flex; align-items: center; padding: 2px 8px; border-radius: 20px;
+    font-size: 11px; font-weight: 500; text-transform: capitalize;
+  }
+
+  /* List view */
+  .contacts-list { display: flex; flex-direction: column; gap: 4px; }
+  .contact-row {
+    background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-sm);
+    padding: 12px 16px; display: flex; align-items: center; gap: 12px; cursor: pointer;
+    transition: all 0.15s;
+  }
+  .contact-row:hover { border-color: var(--accent); }
+  .contact-row.selected { border-color: var(--accent); background: var(--accent-light); }
+  .row-name { font-weight: 500; font-size: 14px; flex: 1.5; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .row-email { font-size: 13px; color: var(--text-muted); flex: 2; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .row-company { font-size: 13px; color: var(--text-muted); flex: 1.5; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .row-actions { display: flex; gap: 4px; flex-shrink: 0; }
+
+  /* Modal */
+  .modal-overlay {
+    position: fixed; inset: 0; background: rgba(0,0,0,0.45); display: flex;
+    align-items: center; justify-content: center; z-index: 100; padding: 20px;
+  }
+  .modal {
+    background: var(--surface); border-radius: var(--radius); box-shadow: var(--shadow-lg);
+    width: 100%; max-width: 520px; max-height: 90vh; overflow-y: auto;
+  }
+  .modal-header {
+    padding: 24px 24px 0; display: flex; align-items: center; justify-content: space-between;
+    position: sticky; top: 0; background: var(--surface); z-index: 1; padding-bottom: 16px;
+    border-bottom: 1px solid var(--border); margin-bottom: 0;
+  }
+  .modal-title { font-size: 18px; font-weight: 600; color: var(--text); }
+  .modal-body { padding: 20px 24px 24px; }
+  .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .form-group { display: flex; flex-direction: column; gap: 6px; }
+  .form-group.full { grid-column: 1 / -1; }
+  .form-label { font-size: 13px; font-weight: 500; color: var(--text-muted); }
+  .form-input {
+    padding: 9px 12px; border: 1px solid var(--border); border-radius: var(--radius-sm);
+    font-size: 14px; font-family: var(--font); color: var(--text); background: var(--bg);
+    outline: none; transition: all 0.15s;
+  }
+  .form-input:focus { border-color: var(--accent); background: var(--surface); box-shadow: 0 0 0 3px rgba(45,91,227,0.10); }
+  .form-input.error { border-color: var(--danger); }
+  .form-error { font-size: 12px; color: var(--danger); }
+  .form-select { appearance: none; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%237A7874' stroke-width='2'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 10px center; padding-right: 30px; }
+  .form-textarea { resize: vertical; min-height: 80px; }
+  .form-actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--border); }
+
+  /* Detail panel */
+  .detail-panel {
+    width: 320px; min-width: 320px; background: var(--surface); border-left: 1px solid var(--border);
+    display: flex; flex-direction: column; overflow: hidden;
+  }
+  .detail-header { padding: 20px; border-bottom: 1px solid var(--border); text-align: center; }
+  .detail-avatar { width: 72px; height: 72px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 24px; font-weight: 700; margin: 0 auto 12px; }
+  .detail-name { font-size: 18px; font-weight: 700; color: var(--text); }
+  .detail-role { font-size: 13px; color: var(--text-muted); margin-top: 2px; }
+  .detail-body { flex: 1; overflow-y: auto; padding: 16px; }
+  .detail-section { margin-bottom: 20px; }
+  .detail-section-title { font-size: 11px; font-weight: 600; letter-spacing: 1px; text-transform: uppercase; color: var(--text-faint); margin-bottom: 10px; }
+  .detail-field { display: flex; align-items: flex-start; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--border); }
+  .detail-field:last-child { border-bottom: none; }
+  .detail-field-icon { color: var(--text-faint); margin-top: 1px; flex-shrink: 0; }
+  .detail-field-content { flex: 1; min-width: 0; }
+  .detail-field-label { font-size: 11px; color: var(--text-faint); }
+  .detail-field-value { font-size: 14px; color: var(--text); margin-top: 1px; word-break: break-all; }
+  .detail-footer { padding: 16px; border-top: 1px solid var(--border); display: flex; gap: 8px; }
+  .detail-footer .btn { flex: 1; justify-content: center; }
+
+  /* Toast */
+  .toast-container { position: fixed; bottom: 24px; right: 24px; display: flex; flex-direction: column; gap: 8px; z-index: 200; }
+  .toast {
+    display: flex; align-items: center; gap: 10px; padding: 12px 16px;
+    background: var(--text); color: white; border-radius: var(--radius-sm);
+    font-size: 14px; box-shadow: var(--shadow-lg); animation: slideIn 0.2s ease;
+    min-width: 250px;
+  }
+  .toast.success { background: var(--success); }
+  .toast.error { background: var(--danger); }
+  @keyframes slideIn { from { transform: translateX(20px); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+
+  /* Empty state */
+  .empty-state { display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 60px 24px; text-align: center; }
+  .empty-icon { font-size: 48px; margin-bottom: 16px; }
+  .empty-title { font-size: 18px; font-weight: 600; color: var(--text); margin-bottom: 8px; }
+  .empty-desc { font-size: 14px; color: var(--text-muted); margin-bottom: 20px; }
+
+  /* Filters */
+  .filters-bar { display: flex; align-items: center; gap: 8px; margin-bottom: 20px; flex-wrap: wrap; }
+  .filter-chip {
+    padding: 5px 12px; border-radius: 20px; font-size: 13px; cursor: pointer;
+    border: 1px solid var(--border); background: var(--surface); color: var(--text-muted);
+    transition: all 0.15s; font-family: var(--font);
+  }
+  .filter-chip:hover { border-color: var(--accent); color: var(--accent); }
+  .filter-chip.active { background: var(--accent); border-color: var(--accent); color: white; }
+
+  /* Confirm dialog */
+  .confirm-box { background: var(--surface); border-radius: var(--radius); padding: 24px; max-width: 380px; width: 100%; box-shadow: var(--shadow-lg); }
+  .confirm-title { font-size: 16px; font-weight: 600; color: var(--text); margin-bottom: 8px; }
+  .confirm-desc { font-size: 14px; color: var(--text-muted); margin-bottom: 20px; line-height: 1.5; }
+  .confirm-actions { display: flex; gap: 8px; justify-content: flex-end; }
+
+  /* Checkbox */
+  input[type="checkbox"] { width: 16px; height: 16px; accent-color: var(--accent); cursor: pointer; }
+
+  /* Scrollbar */
+  ::-webkit-scrollbar { width: 5px; height: 5px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--border-strong); border-radius: 20px; }
+  ::-webkit-scrollbar-thumb:hover { background: var(--text-faint); }
+
+  .progress-bar { width: 100%; height: 3px; background: var(--accent-light); }
+  .progress-fill { height: 100%; background: var(--accent); animation: progress 0.8s ease; }
+  @keyframes progress { from { width: 0; } to { width: 100%; } }
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel">
+
+const { useState, useEffect, useRef, useCallback } = React;
+
+// ——— Helpers ———
+const avatarColors = [
+  { bg: '#EEF2FC', color: '#2D5BE3' },
+  { bg: '#FEF0F0', color: '#D63B3B' },
+  { bg: '#EEFAF3', color: '#1A7A4A' },
+  { bg: '#FEF8EC', color: '#C47A1E' },
+  { bg: '#F3EFFE', color: '#6B3FD6' },
+  { bg: '#E8F8F5', color: '#0D7A6B' },
+];
+const getAvatarColor = (name) => avatarColors[name.charCodeAt(0) % avatarColors.length];
+const getInitials = (name) => name.split(' ').map(n=>n[0]).join('').toUpperCase().slice(0,2);
+
+const categoryColors = {
+  work:     { bg:'#EEF2FC', color:'#2D5BE3' },
+  personal: { bg:'#EEFAF3', color:'#1A7A4A' },
+  family:   { bg:'#FEF8EC', color:'#C47A1E' },
+  other:    { bg:'#F1EFE8', color:'#5F5E5A' },
+};
+
+const genId = () => Date.now().toString(36) + Math.random().toString(36).slice(2);
+
+// ——— Icons ———
+const Icon = ({ name, size=16 }) => {
+  const icons = {
+    user: <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>,
+    mail: <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>,
+    phone: <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07A19.5 19.5 0 0 1 4.69 13.3 19.79 19.79 0 0 1 1.61 4.68 2 2 0 0 1 3.6 2.52h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L7.91 10.09a16 16 0 0 0 6 6l.91-1.09a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 21.92 17z"/></svg>,
+    building: <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg>,
+    plus: <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>,
+    edit: <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>,
+    trash: <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>,
+    search: <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>,
+    star: <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" strokeWidth="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>,
+    starEmpty: <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>,
+    grid: <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>,
+    list: <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>,
+    x: <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>,
+    check: <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><polyline points="20 6 9 17 4 12"/></svg>,
+    briefcase: <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 7V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2"/></svg>,
+    note: <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>,
+    people: <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>,
+    heart: <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" strokeWidth="2"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>,
+    heartEmpty: <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>,
+    tag: <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg>,
+  };
+  return icons[name] || null;
+};
+
+// ——— Validation ———
+const validate = (data) => {
+  const errors = {};
+  if (!data.name || data.name.trim().length < 2) errors.name = 'Name must be at least 2 characters';
+  if (!data.email) { errors.email = 'Email is required'; }
+  else if (!/^\S+@\S+\.\S+$/.test(data.email)) errors.email = 'Enter a valid email address';
+  if (data.phone && !/^[+]?[(]?[0-9]{3}[)]?[-\s.]?[0-9]{3}[-\s.]?[0-9]{4,6}$/.test(data.phone.replace(/\s/g,''))) {
+    errors.phone = 'Enter a valid phone number';
+  }
+  return errors;
+};
+
+// ——— Toast ———
+const Toast = ({ toasts }) => (
+  <div className="toast-container">
+    {toasts.map(t => (
+      <div key={t.id} className={`toast ${t.type}`}>
+        <Icon name={t.type === 'success' ? 'check' : 'x'} size={16} />
+        {t.message}
+      </div>
+    ))}
+  </div>
+);
+
+// ——— Contact Form Modal ———
+const ContactForm = ({ contact, onSave, onClose, existingEmails }) => {
+  const [form, setForm] = useState({
+    name: '', email: '', phone: '', company: '', role: '', category: 'other', notes: '', favorite: false,
+    ...(contact || {})
+  });
+  const [errors, setErrors] = useState({});
+  const [saving, setSaving] = useState(false);
+
+  const set = (k, v) => { setForm(f => ({...f, [k]: v})); if (errors[k]) setErrors(e => ({...e, [k]: ''})); };
+
+  const handleSave = async () => {
+    const errs = validate(form);
+    if (existingEmails) {
+      const dupes = existingEmails.filter(e => e.toLowerCase() === form.email.toLowerCase() && e !== contact?.email);
+      if (dupes.length > 0) errs.email = 'A contact with this email already exists';
+    }
+    if (Object.keys(errs).length > 0) { setErrors(errs); return; }
+    setSaving(true);
+    await new Promise(r => setTimeout(r, 300));
+    onSave({ ...form, name: form.name.trim(), email: form.email.trim().toLowerCase() });
+    setSaving(false);
+  };
+
+  return (
+    <div className="modal-overlay" onClick={e => e.target === e.currentTarget && onClose()}>
+      <div className="modal">
+        <div className="modal-header">
+          <div className="modal-title">{contact ? 'Edit Contact' : 'New Contact'}</div>
+          <button className="btn btn-ghost btn-icon" onClick={onClose}><Icon name="x" /></button>
+        </div>
+        <div className="modal-body">
+          <div className="form-grid">
+            <div className="form-group">
+              <label className="form-label">Full Name *</label>
+              <input className={`form-input ${errors.name?'error':''}`} value={form.name} onChange={e=>set('name',e.target.value)} placeholder="Jane Smith" />
+              {errors.name && <span className="form-error">{errors.name}</span>}
+            </div>
+            <div className="form-group">
+              <label className="form-label">Email *</label>
+              <input className={`form-input ${errors.email?'error':''}`} type="email" value={form.email} onChange={e=>set('email',e.target.value)} placeholder="jane@example.com" />
+              {errors.email && <span className="form-error">{errors.email}</span>}
+            </div>
+            <div className="form-group">
+              <label className="form-label">Phone</label>
+              <input className={`form-input ${errors.phone?'error':''}`} value={form.phone} onChange={e=>set('phone',e.target.value)} placeholder="+1 (555) 000-0000" />
+              {errors.phone && <span className="form-error">{errors.phone}</span>}
+            </div>
+            <div className="form-group">
+              <label className="form-label">Category</label>
+              <select className="form-input form-select" value={form.category} onChange={e=>set('category',e.target.value)}>
+                <option value="work">Work</option>
+                <option value="personal">Personal</option>
+                <option value="family">Family</option>
+                <option value="other">Other</option>
+              </select>
+            </div>
+            <div className="form-group">
+              <label className="form-label">Company</label>
+              <input className="form-input" value={form.company} onChange={e=>set('company',e.target.value)} placeholder="Acme Corp" />
+            </div>
+            <div className="form-group">
+              <label className="form-label">Role / Title</label>
+              <input className="form-input" value={form.role} onChange={e=>set('role',e.target.value)} placeholder="Product Manager" />
+            </div>
+            <div className="form-group full">
+              <label className="form-label">Notes</label>
+              <textarea className="form-input form-textarea" value={form.notes} onChange={e=>set('notes',e.target.value)} placeholder="Any notes about this contact..." maxLength={500} />
+              <span style={{fontSize:11,color:'var(--text-faint)',textAlign:'right'}}>{form.notes.length}/500</span>
+            </div>
+            <div className="form-group full" style={{flexDirection:'row',alignItems:'center',gap:10}}>
+              <input type="checkbox" id="fav" checked={form.favorite} onChange={e=>set('favorite',e.target.checked)} />
+              <label htmlFor="fav" className="form-label" style={{cursor:'pointer',margin:0}}>Mark as favorite</label>
+            </div>
+          </div>
+          <div className="form-actions">
+            <button className="btn btn-secondary" onClick={onClose}>Cancel</button>
+            <button className="btn btn-primary" onClick={handleSave} disabled={saving}>
+              {saving ? 'Saving...' : (contact ? 'Save Changes' : 'Add Contact')}
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+// ——— Confirm Dialog ———
+const Confirm = ({ title, desc, onConfirm, onCancel }) => (
+  <div className="modal-overlay" onClick={e => e.target === e.currentTarget && onCancel()}>
+    <div className="confirm-box">
+      <div className="confirm-title">{title}</div>
+      <div className="confirm-desc">{desc}</div>
+      <div className="confirm-actions">
+        <button className="btn btn-secondary" onClick={onCancel}>Cancel</button>
+        <button className="btn btn-danger" onClick={onConfirm}>Delete</button>
+      </div>
+    </div>
+  </div>
+);
+
+// ——— Detail Panel ———
+const DetailPanel = ({ contact, onEdit, onDelete, onToggleFav, onClose }) => {
+  const av = getAvatarColor(contact.name);
+  const cat = categoryColors[contact.category] || categoryColors.other;
+  return (
+    <div className="detail-panel">
+      <div className="detail-header">
+        <div className="detail-avatar" style={{background:av.bg,color:av.color}}>{getInitials(contact.name)}</div>
+        <div className="detail-name">{contact.name}</div>
+        {contact.role && <div className="detail-role">{contact.role}{contact.company ? ` · ${contact.company}` : ''}</div>}
+        <div style={{display:'flex',alignItems:'center',justifyContent:'center',gap:8,marginTop:10}}>
+          <span className="category-badge" style={{background:cat.bg,color:cat.color}}>{contact.category}</span>
+          {contact.favorite && <span className="category-badge" style={{background:'#FEF8EC',color:'#C47A1E'}}>★ Favorite</span>}
+        </div>
+      </div>
+      <div className="detail-body">
+        <div className="detail-section">
+          <div className="detail-section-title">Contact Info</div>
+          <div className="detail-field">
+            <div className="detail-field-icon"><Icon name="mail" size={14} /></div>
+            <div className="detail-field-content">
+              <div className="detail-field-label">Email</div>
+              <div className="detail-field-value" style={{color:'var(--accent)'}}>{contact.email}</div>
+            </div>
+          </div>
+          {contact.phone && <div className="detail-field">
+            <div className="detail-field-icon"><Icon name="phone" size={14} /></div>
+            <div className="detail-field-content">
+              <div className="detail-field-label">Phone</div>
+              <div className="detail-field-value">{contact.phone}</div>
+            </div>
+          </div>}
+          {contact.company && <div className="detail-field">
+            <div className="detail-field-icon"><Icon name="building" size={14} /></div>
+            <div className="detail-field-content">
+              <div className="detail-field-label">Company</div>
+              <div className="detail-field-value">{contact.company}</div>
+            </div>
+          </div>}
+        </div>
+        {contact.notes && <div className="detail-section">
+          <div className="detail-section-title">Notes</div>
+          <div style={{fontSize:13,color:'var(--text-muted)',lineHeight:1.6,padding:'8px 0'}}>{contact.notes}</div>
+        </div>}
+        <div className="detail-section">
+          <div className="detail-section-title">Timestamps</div>
+          <div className="detail-field">
+            <div className="detail-field-content">
+              <div className="detail-field-label">Created</div>
+              <div className="detail-field-value">{new Date(contact.createdAt).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'})}</div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div className="detail-footer">
+        <button className="btn btn-secondary" onClick={() => onToggleFav(contact.id)}>
+          <Icon name={contact.favorite ? 'star' : 'starEmpty'} size={14} />
+          {contact.favorite ? 'Unfav' : 'Fav'}
+        </button>
+        <button className="btn btn-secondary" onClick={() => onEdit(contact)}>
+          <Icon name="edit" size={14} /> Edit
+        </button>
+        <button className="btn btn-danger" onClick={() => onDelete(contact)}>
+          <Icon name="trash" size={14} />
+        </button>
+      </div>
+    </div>
+  );
+};
+
+// ——— Avatar ———
+const Avatar = ({ name, size=40 }) => {
+  const av = getAvatarColor(name);
+  return (
+    <div className="avatar" style={{width:size,height:size,background:av.bg,color:av.color,fontSize:size*0.35}}>
+      {getInitials(name)}
+    </div>
+  );
+};
+
+// ——— Seed Data ———
+const SEED_CONTACTS = [
+  { id: genId(), name: 'Alex Rivera', email: 'alex.rivera@techcorp.com', phone: '+1 (415) 555-0102', company: 'TechCorp', role: 'Senior Engineer', category: 'work', notes: 'Met at React Summit 2024. Great engineer.', favorite: true, createdAt: new Date('2024-01-15').toISOString() },
+  { id: genId(), name: 'Priya Nair', email: 'priya.nair@designco.in', phone: '+91 98765 43210', company: 'DesignCo', role: 'UX Lead', category: 'work', notes: '', favorite: false, createdAt: new Date('2024-02-20').toISOString() },
+  { id: genId(), name: 'James Okonkwo', email: 'james.okonkwo@gmail.com', phone: '+44 7700 900123', company: '', role: '', category: 'personal', notes: 'College friend. Loves football.', favorite: true, createdAt: new Date('2024-03-05').toISOString() },
+  { id: genId(), name: 'Sarah Chen', email: 'sarah.chen@startup.io', phone: '+1 (212) 555-0188', company: 'StartupIO', role: 'CEO', category: 'work', notes: 'Potential investor. Follow up in Q2.', favorite: false, createdAt: new Date('2024-03-18').toISOString() },
+  { id: genId(), name: 'Ravi Kumar', email: 'ravi.kumar@family.com', phone: '+91 99887 76655', company: '', role: '', category: 'family', notes: '', favorite: false, createdAt: new Date('2024-04-01').toISOString() },
+  { id: genId(), name: 'Emma Wilson', email: 'emma.wilson@media.com', phone: '+1 (310) 555-0177', company: 'MediaCo', role: 'Marketing Director', category: 'work', notes: 'Excellent strategist.', favorite: false, createdAt: new Date('2024-04-12').toISOString() },
+];
+
+// ——— Main App ———
+function App() {
+
+  const [contacts, setContacts] = useState(() => {
+    try { const s = localStorage.getItem('cm_contacts'); return s ? JSON.parse(s) : SEED_CONTACTS; }
+    catch { return SEED_CONTACTS; }
+  });
+  const [search, setSearch] = useState('');
+  const [filter, setFilter] = useState('all');
+  const [view, setView] = useState('grid');
+  const [selected, setSelected] = useState(new Set());
+  const [activeContact, setActiveContact] = useState(null);
+  const [modal, setModal] = useState(null); // null | 'add' | 'edit'
+  const [editContact, setEditContact] = useState(null);
+  const [confirm, setConfirm] = useState(null);
+  const [toasts, setToasts] = useState([]);
+
+  useEffect(() => { try { localStorage.setItem('cm_contacts', JSON.stringify(contacts)); } catch {} }, [contacts]);
+
+  const toast = (message, type='success') => {
+    const id = genId();
+    setToasts(t => [...t, {id, message, type}]);
+    setTimeout(() => setToasts(t => t.filter(x => x.id !== id)), 3000);
+  };
+
+  const filtered = contacts.filter(c => {
+    const q = search.toLowerCase();
+    const matchSearch = !q || c.name.toLowerCase().includes(q) || c.email.toLowerCase().includes(q) || (c.company||'').toLowerCase().includes(q);
+    const matchFilter = filter === 'all' ? true : filter === 'favorites' ? c.favorite : c.category === filter;
+    return matchSearch && matchFilter;
+  });
+
+  const counts = {
+    all: contacts.length,
+    favorites: contacts.filter(c=>c.favorite).length,
+    work: contacts.filter(c=>c.category==='work').length,
+    personal: contacts.filter(c=>c.category==='personal').length,
+    family: contacts.filter(c=>c.category==='family').length,
+    other: contacts.filter(c=>c.category==='other').length,
+  };
+
+  const handleAdd = (data) => {
+    const newContact = { ...data, id: genId(), createdAt: new Date().toISOString() };
+    setContacts(c => [newContact, ...c]);
+    setModal(null);
+    toast('Contact added successfully!');
+  };
+
+  const handleEdit = (data) => {
+    setContacts(c => c.map(x => x.id === editContact.id ? { ...x, ...data } : x));
+    if (activeContact?.id === editContact.id) setActiveContact(prev => ({...prev,...data}));
+    setModal(null); setEditContact(null);
+    toast('Contact updated!');
+  };
+
+  const handleDelete = (contact) => {
+    setConfirm({ title: 'Delete contact?', desc: `"${contact.name}" will be permanently removed.`, onConfirm: () => {
+      setContacts(c => c.filter(x => x.id !== contact.id));
+      if (activeContact?.id === contact.id) setActiveContact(null);
+      setSelected(s => { const n = new Set(s); n.delete(contact.id); return n; });
+      setConfirm(null);
+      toast('Contact deleted.');
+    }});
+  };
+
+  const handleDeleteSelected = () => {
+    setConfirm({ title: `Delete ${selected.size} contact(s)?`, desc: 'These contacts will be permanently removed.', onConfirm: () => {
+      setContacts(c => c.filter(x => !selected.has(x.id)));
+      if (selected.has(activeContact?.id)) setActiveContact(null);
+      setSelected(new Set());
+      setConfirm(null);
+      toast(`${selected.size} contacts deleted.`);
+    }});
+  };
+
+  const handleToggleFav = (id) => {
+    setContacts(c => c.map(x => x.id === id ? {...x, favorite: !x.favorite} : x));
+    const c = contacts.find(x=>x.id===id);
+    if (activeContact?.id === id) setActiveContact(prev => ({...prev, favorite: !prev.favorite}));
+    toast(c?.favorite ? 'Removed from favorites' : 'Added to favorites');
+  };
+
+  const toggleSelect = (id, e) => {
+    e.stopPropagation();
+    setSelected(s => { const n = new Set(s); if (n.has(id)) n.delete(id); else n.add(id); return n; });
+  };
+
+  const existingEmails = contacts.map(c => c.email);
+
+  const navItems = [
+    { key:'all', label:'All Contacts', icon:'people' },
+    { key:'favorites', label:'Favorites', icon:'star' },
+    { key:'work', label:'Work', icon:'briefcase' },
+    { key:'personal', label:'Personal', icon:'user' },
+    { key:'family', label:'Family', icon:'heart' },
+    { key:'other', label:'Other', icon:'tag' },
+  ];
+
+  return (
+    <div id="root">
+      {/* Sidebar */}
+      <div className="sidebar">
+        <div className="sidebar-header">
+          <div className="sidebar-logo">Con<span>tact</span>s</div>
+          <div className="sidebar-subtitle">Manage your connections</div>
+        </div>
+        <div className="sidebar-nav">
+          <div className="nav-section">
+            <div className="nav-label">Browse</div>
+            {navItems.map(item => (
+              <button key={item.key} className={`nav-item ${filter===item.key?'active':''}`} onClick={() => setFilter(item.key)}>
+                <span className="nav-icon"><Icon name={item.icon} size={16} /></span>
+                {item.label}
+                <span className="count">{counts[item.key]}</span>
+              </button>
+            ))}
+          </div>
+        </div>
+        <div className="sidebar-footer">
+          <div className="stats-row">
+            <div className="stat-box">
+              <div className="stat-num">{contacts.length}</div>
+              <div className="stat-lbl">Total</div>
+            </div>
+            <div className="stat-box">
+              <div className="stat-num">{counts.favorites}</div>
+              <div className="stat-lbl">Favorites</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Main */}
+      <div className="main">
+        {/* Topbar */}
+        <div className="topbar">
+          <div className="search-wrap">
+            <span className="search-icon"><Icon name="search" size={15} /></span>
+            <input placeholder="Search contacts..." value={search} onChange={e=>setSearch(e.target.value)} />
+          </div>
+          {selected.size > 0 && (
+            <button className="btn btn-danger" onClick={handleDeleteSelected}>
+              <Icon name="trash" size={14} /> Delete {selected.size}
+            </button>
+          )}
+          <div className="view-toggle">
+            <button className={`view-btn ${view==='grid'?'active':''}`} onClick={()=>setView('grid')}><Icon name="grid" size={15} /></button>
+            <button className={`view-btn ${view==='list'?'active':''}`} onClick={()=>setView('list')}><Icon name="list" size={15} /></button>
+          </div>
+          <button className="btn btn-primary" onClick={() => { setEditContact(null); setModal('add'); }}>
+            <Icon name="plus" size={15} /> Add Contact
+          </button>
+        </div>
+
+        {/* Content area with optional detail panel */}
+        <div style={{flex:1,display:'flex',overflow:'hidden'}}>
+          <div className="content" style={{flex:1}}>
+            {/* Section header */}
+            <div style={{display:'flex',alignItems:'center',justifyContent:'space-between',marginBottom:20}}>
+              <div>
+                <div style={{fontSize:18,fontWeight:700,color:'var(--text)'}}>
+                  {navItems.find(n=>n.key===filter)?.label || 'All Contacts'}
+                </div>
+                <div style={{fontSize:13,color:'var(--text-muted)',marginTop:2}}>
+                  {filtered.length} contact{filtered.length!==1?'s':''}
+                  {search && ` · "${search}"`}
+                </div>
+              </div>
+              {selected.size > 0 && (
+                <span style={{fontSize:13,color:'var(--accent)',fontWeight:500}}>{selected.size} selected</span>
+              )}
+            </div>
+
+            {filtered.length === 0 ? (
+              <div className="empty-state">
+                <div className="empty-icon">🫥</div>
+                <div className="empty-title">{search ? 'No contacts found' : 'No contacts here'}</div>
+                <div className="empty-desc">{search ? `No results for "${search}"` : 'Add your first contact to get started.'}</div>
+                {!search && <button className="btn btn-primary" onClick={() => setModal('add')}><Icon name="plus" size={14} /> Add Contact</button>}
+              </div>
+            ) : view === 'grid' ? (
+              <div className="contacts-grid">
+                {filtered.map(c => {
+                  const cat = categoryColors[c.category] || categoryColors.other;
+                  return (
+                    <div key={c.id} className={`contact-card ${selected.has(c.id)?'selected':''}`}
+                      onClick={() => setActiveContact(activeContact?.id===c.id ? null : c)}>
+                      <div className="card-select" onClick={e=>toggleSelect(c.id,e)}>
+                        <input type="checkbox" checked={selected.has(c.id)} onChange={()=>{}} onClick={e=>toggleSelect(c.id,e)} />
+                      </div>
+                      <div className="card-top" style={{marginLeft:selected.size>0?24:0,transition:'margin 0.15s'}}>
+                        <Avatar name={c.name} size={44} />
+                        <div className="card-info">
+                          <div className="card-name">{c.name}</div>
+                          <div className="card-role">{c.role || c.company || c.category}</div>
+                        </div>
+                        <button className={`card-fav ${c.favorite?'active':''}`} onClick={e=>{e.stopPropagation();handleToggleFav(c.id);}}>
+                          <Icon name={c.favorite?'star':'starEmpty'} size={16} />
+                        </button>
+                      </div>
+                      <div className="card-details">
+                        <div className="card-detail"><Icon name="mail" size={13} /><span style={{overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'}}>{c.email}</span></div>
+                        {c.phone && <div className="card-detail"><Icon name="phone" size={13} />{c.phone}</div>}
+                        {c.company && <div className="card-detail"><Icon name="building" size={13} />{c.company}</div>}
+                        <div style={{display:'flex',alignItems:'center',justifyContent:'space-between',marginTop:6}}>
+                          <span className="category-badge" style={{background:cat.bg,color:cat.color}}>{c.category}</span>
+                          <div style={{display:'flex',gap:4}}>
+                            <button className="btn btn-ghost btn-icon" style={{padding:'4px'}} onClick={e=>{e.stopPropagation();setEditContact(c);setModal('edit');}}>
+                              <Icon name="edit" size={14} />
+                            </button>
+                            <button className="btn btn-ghost btn-icon" style={{padding:'4px',color:'var(--danger)'}} onClick={e=>{e.stopPropagation();handleDelete(c);}}>
+                              <Icon name="trash" size={14} />
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            ) : (
+              <div className="contacts-list">
+                <div style={{display:'flex',padding:'6px 16px',fontSize:11,fontWeight:600,letterSpacing:'0.8px',textTransform:'uppercase',color:'var(--text-faint)'}}>
+                  <div style={{flex:'0 0 24px'}}></div>
+                  <div style={{flex:1.5}}>Name</div>
+                  <div style={{flex:2}}>Email</div>
+                  <div style={{flex:1.5}}>Company</div>
+                  <div style={{flex:1}}>Category</div>
+                  <div style={{flex:'0 0 80px'}}></div>
+                </div>
+                {filtered.map(c => {
+                  const cat = categoryColors[c.category] || categoryColors.other;
+                  return (
+                    <div key={c.id} className={`contact-row ${selected.has(c.id)?'selected':''}`}
+                      onClick={() => setActiveContact(activeContact?.id===c.id ? null : c)}>
+                      <div onClick={e=>toggleSelect(c.id,e)} style={{marginRight:4}}>
+                        <input type="checkbox" checked={selected.has(c.id)} onChange={()=>{}} onClick={e=>toggleSelect(c.id,e)} />
+                      </div>
+                      <div style={{flex:1.5,display:'flex',alignItems:'center',gap:8}}>
+                        <Avatar name={c.name} size={32} />
+                        <span className="row-name">{c.name}</span>
+                      </div>
+                      <div className="row-email" style={{flex:2}}>{c.email}</div>
+                      <div className="row-company" style={{flex:1.5}}>{c.company || '—'}</div>
+                      <div style={{flex:1}}>
+                        <span className="category-badge" style={{background:cat.bg,color:cat.color}}>{c.category}</span>
+                      </div>
+                      <div className="row-actions" style={{flex:'0 0 80px'}}>
+                        <button className="btn btn-ghost btn-icon" style={{padding:'4px'}} onClick={e=>{e.stopPropagation();handleToggleFav(c.id);}}>
+                          <Icon name={c.favorite?'star':'starEmpty'} size={14} style={{color:c.favorite?'#F59E0B':'inherit'}} />
+                        </button>
+                        <button className="btn btn-ghost btn-icon" style={{padding:'4px'}} onClick={e=>{e.stopPropagation();setEditContact(c);setModal('edit');}}>
+                          <Icon name="edit" size={14} />
+                        </button>
+                        <button className="btn btn-ghost btn-icon" style={{padding:'4px',color:'var(--danger)'}} onClick={e=>{e.stopPropagation();handleDelete(c);}}>
+                          <Icon name="trash" size={14} />
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+
+          {/* Detail panel */}
+          {activeContact && (
+            <DetailPanel
+              contact={activeContact}
+              onEdit={c => { setEditContact(c); setModal('edit'); }}
+              onDelete={handleDelete}
+              onToggleFav={handleToggleFav}
+              onClose={() => setActiveContact(null)}
+            />
+          )}
+        </div>
+      </div>
+
+      {/* Modals */}
+      {modal === 'add' && (
+        <ContactForm onSave={handleAdd} onClose={() => setModal(null)} existingEmails={existingEmails} />
+      )}
+      {modal === 'edit' && editContact && (
+        <ContactForm contact={editContact} onSave={handleEdit} onClose={() => { setModal(null); setEditContact(null); }}
+          existingEmails={existingEmails} />
+      )}
+      {confirm && <Confirm {...confirm} onCancel={() => setConfirm(null)} />}
+
+      <Toast toasts={toasts} />
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+</script>
+</body>
+</html>
